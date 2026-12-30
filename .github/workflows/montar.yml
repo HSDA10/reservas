@@ -67,6 +67,73 @@ jobs:
           open('schema.sql','w').write(q)
           FIN
           grep -q 'id="personas"' index.html || python3 /tmp/patch.py
+          cat > /tmp/p3.py <<'FIN3'
+          s=open('index.html').read()
+          for a,b in [
+           ('Teléfono 604 536 11 11, correo hotel@hotelsantiagodearma.com.</p>','Vía Llanogrande-Aeropuerto José María Córdova, Rionegro, Antioquia. Teléfono 604 536 11 11.</p>'),
+           ('escriba a hotel@hotelsantiagodearma.com. Respondemos','llame al 604 536 11 11, escriba por WhatsApp al +57 321 831 84 12 o acérquese al hotel. Respondemos'),
+           ('<a href="mailto:hotel@hotelsantiagodearma.com">hotel@hotelsantiagodearma.com</a>',''),
+          ]: s=s.replace(a,b)
+          assert 'hotel@' not in s
+          open('index.html','w').write(s)
+          FIN3
+          python3 /tmp/p3.py
+          cat > /tmp/ui.py <<'FIN3'
+          s=open('personal.html').read()
+          def r(a,b):
+              global s
+              assert s.count(a)==1,(s.count(a),a[:60]); s=s.replace(a,b)
+          r('<button id="out" type="button" hidden>Cerrar sesión</button>','<span id="nav"><button class="hb" id="us" type="button" hidden>Usuarios</button><button class="hb" id="out" type="button" hidden>Cerrar sesión</button></span>')
+          r('#out{background','#nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}#usr{max-width:760px;margin:auto}#usr form{border-bottom:1px solid #d5d5c9;padding-bottom:28px;margin-bottom:28px}#usr .fl{margin-bottom:18px}#ul{list-style:none;margin:0;padding:0}#ul li{border-bottom:1px solid #d5d5c9;padding:16px 0}#ul b{font-weight:500}#ul .o{display:block;font-size:16px;color:var(--olive)}#ul .fl{margin:12px 0 0}\n.hb{background')
+          r('<label for="em">Correo</label><input id="em" type="email" autocomplete="username" required>','<label for="em">Usuario</label><input id="em" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>')
+          r('</div>\n</main>','''</div>
+          <div id="usr" hidden>
+          <button class="tb" type="button" id="uv" style="margin-bottom:22px">Volver a las solicitudes</button>
+          <h1>Usuarios del hotel</h1>
+          <form id="uf" novalidate><h2>Agregar una persona</h2>
+          <div class="fl"><label for="un">Nombre de la persona</label><input id="un" maxlength="80" autocomplete="off" placeholder="Luz Marina"></div>
+          <div class="fl"><label for="uu">Usuario para ingresar</label><input id="uu" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="luzmarina"></div>
+          <div class="fl"><label for="uc">Contraseña, mínimo 8 caracteres</label><input id="uc" maxlength="72" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+          <button class="b">Crear usuario</button></form>
+          <p class="h" id="um" role="status"></p><ul id="ul"></ul>
+          </div>
+          </main>''')
+          r("select('nombre').maybeSingle()","select('nombre,admin').maybeSingle()")
+          r("$('app').hidden=$('out').hidden=false;load();return}","$('app').hidden=$('out').hidden=false;$('us').hidden=!data.admin;load();return}")
+          r("$('login').hidden=false;$('app').hidden=$('out').hidden=true;","$('login').hidden=false;$('app').hidden=$('out').hidden=$('us').hidden=$('usr').hidden=true;")
+          r("email:$('em').value.trim(),","email:(u=>u.includes('@')?u:u+DOMINIO)($('em').value.trim().toLowerCase()),")
+          r("'El correo o la contraseña no coinciden.'","'El usuario o la contraseña no coinciden.'")
+          r("const FORM=new URL","""// Usuarios: solo el administrador. La función del servidor vuelve a comprobar el permiso.
+          const um=t=>{$('um').textContent=t};
+          async function api(b){
+            const {data,error}=await sb.functions.invoke('usuarios',{body:b});
+            if(!error)return data;
+            let m;try{m=(await error.context.json()).error}catch{}
+            throw new Error(m||'No se pudo completar. Revise la conexión e intente de nuevo.');
+          }
+          async function hacer(b,body,ok){b.disabled=true;um('Un momento…');try{await api(body);await users();um(ok);return true}catch(e){um(e.message);return false}finally{b.disabled=false}}
+          async function users(){
+            const {usuarios,yo}=await api({accion:'listar'});
+            $('ul').replaceChildren(...usuarios.map(p=>{
+              const btn=(t,f)=>{const b=el('button',{type:'button',className:'b s',textContent:t});b.addEventListener('click',()=>f(b));return b};
+              const caja=el('div'),yoMismo=p.user_id===yo;
+              const cambiar=()=>{const i=el('input',{id:'k'+p.user_id,maxLength:72,autocomplete:'off'});i.setAttribute('autocapitalize','none');
+                caja.replaceChildren(el('div',{className:'fl'},el('label',{htmlFor:i.id,textContent:`Contraseña nueva de ${p.nombre}, mínimo 8 caracteres`}),i,el('div',{className:'top'},btn('Guardar contraseña',b=>hacer(b,{accion:'clave',id:p.user_id,clave:i.value},`Listo. ${p.nombre} ya tiene contraseña nueva.`)))));i.focus()};
+              return el('li',{},el('b',{textContent:p.nombre}),el('span',{className:'o',textContent:`Usuario: ${p.usuario||''}. ${p.admin?'Administrador. ':''}${p.activo?'Activo':'Desactivado, no puede ingresar'}`}),
+                el('div',{className:'top'},btn('Cambiar contraseña',cambiar),...(yoMismo?[]:[btn(p.activo?'Desactivar':'Activar',b=>hacer(b,{accion:'activo',id:p.user_id,activo:!p.activo},p.activo?`${p.nombre} ya no puede ingresar.`:`${p.nombre} puede ingresar de nuevo.`))])),caja)}));
+          }
+          $('us').addEventListener('click',async()=>{$('app').hidden=true;$('usr').hidden=false;$('us').hidden=true;um('Cargando…');try{await users();um('')}catch(e){um(e.message)}});
+          $('uv').addEventListener('click',()=>{$('usr').hidden=true;$('app').hidden=$('us').hidden=false;$('uc').value='';load()});
+          $('uf').addEventListener('submit',async e=>{
+            e.preventDefault();const n=$('un').value.trim(),u=$('uu').value.trim().toLowerCase();
+            if(await hacer(e.submitter||e.target.querySelector('button'),{accion:'crear',nombre:n,usuario:u,clave:$('uc').value},`Listo. ${n} ya puede ingresar con el usuario ${u}.`))e.target.reset();
+          });
+          const FORM=new URL""")
+          r("const EXCEL=","const DOMINIO='@hotelsantiagodearma.com'; // Se completa si el usuario no escribe un correo\nconst EXCEL=")
+          r("\n.hb{background","\n.hb{background") 
+          open('personal.html','w').write(s)
+          FIN3
+          grep -q 'id="usr"' personal.html || python3 /tmp/ui.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
