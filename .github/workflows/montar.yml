@@ -4,15 +4,69 @@ on:
     paths: ['.github/workflows/montar.yml']
 permissions:
   contents: write
+concurrency: montar
 jobs:
   montar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - run: |
-          unzip -o formulario-web-reservas.zip
-          rm formulario-web-reservas.zip
+          if [ -f formulario-web-reservas.zip ]; then unzip -o formulario-web-reservas.zip; rm formulario-web-reservas.zip; fi
           sed -i "s|SUPABASE_URL: ''|SUPABASE_URL: 'https://xiauydumvjchkcpreycj.supabase.co'|; s|SUPABASE_KEY: ''|SUPABASE_KEY: 'sb_publishable_MMB0bNHflbjC3CP-oQiBUQ_hgKSjU-E'|" config.js
+          cat > /tmp/patch.py <<'FIN'
+          import re
+          s=open('index.html').read()
+          kill='habitacion cuartos ninos edades hora vuelo otro nacimiento ciudad'.split()
+          out=[]
+          for l in s.split('\n'):
+              if any(f'id="{k}"' in l and l.startswith('<div class="f') for k in kill) or 'id="cupo"' in l or 'id="trS"' in l: continue
+              out.append(l)
+          s='\n'.join(out)
+          s=re.sub(r'<section id="coSec".*?(?=<section style)','',s,flags=re.S)
+          s=re.sub(r'<div class="f half"><label for="adultos">.*','<div class="f w"><label for="personas">Número de personas</label><input id="personas" type="number" inputmode="numeric" min="1" max="60" value="1" required></div>',s)
+          s=re.sub(r'(<select id="tipodoc" required>).*?</select>',r'\1<option value="">Seleccione</option><option value="CC">Cédula de ciudadanía</option><option value="CE">Cédula de extranjería</option><option>Pasaporte</option><option>Otro</option></select>',s)
+          s=s.replace('<h2>Titular de la reserva</h2>','<h2>Sus datos</h2>').replace('Cuéntenos quién viaja y en qué fechas. El hotel recibirá sus datos y le','Llene las fechas, el número de personas y sus datos. El hotel le')
+          s=re.sub(r'<span>Autorizo al Hotel.*?</span></label></div>',"""<span>Autorizo al Hotel Santiago de Arma a tratar mis datos personales para gestionar mi reserva, contactarme y cumplir el registro de huéspedes, según la Ley 1581 de 2012.</span></label></div>
+          <details><summary>Cómo tratamos sus datos personales</summary>
+          <p><b>Responsable:</b> Hotel Santiago de Arma. Teléfono 604 536 11 11, correo hotel@hotelsantiagodearma.com.</p>
+          <p><b>Para qué los usamos:</b> gestionar su solicitud y su estadía, contactarlo por celular, WhatsApp o correo, y cumplir las obligaciones legales de registro de huéspedes. No los vendemos ni los usamos para publicidad.</p>
+          <p><b>Dónde se guardan:</b> en una base de datos con acceso restringido al personal autorizado, en servidores de un proveedor ubicado en Estados Unidos.</p>
+          <p><b>Sus derechos:</b> conocer, actualizar y corregir sus datos, pedir prueba de esta autorización, saber cómo los hemos usado, revocar la autorización o pedir que los eliminemos cuando no exista un deber legal de conservarlos, y acceder a ellos gratis. También puede presentar quejas ante la Superintendencia de Industria y Comercio.</p>
+          <p><b>Cómo ejercerlos:</b> escriba a hotel@hotelsantiagodearma.com. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15.</p>
+          <p>No está obligado a entregar datos sensibles ni datos de menores de edad, y este formulario no los pide.</p>
+          <p>Normas aplicables: Ley 1581 de 2012 y Decreto 1377 de 2013, compilado en el Decreto 1074 de 2015.</p>
+          </details>""",s,flags=re.S)
+          c=open('estilos.css').read()
+          open('estilos.css','w').write(c+'details{margin:14px 0 0 30px;font-size:15px}summary{cursor:pointer;font-weight:500;text-decoration:underline;padding:10px 0}details p{margin:0 0 10px}\n')
+          s=re.sub(r"const rad=.*\n",'',s)
+          s=s.replace(";$('nacimiento').max=hoy",'')
+          s=re.sub(r"const num=i=>.*?(?=function problem)","""function sync(){
+            if(val('llegada'))$('salida').min=day(val('llegada')>hoy?val('llegada'):hoy,1);
+            const n=nights();$('noches').textContent=n>0?(n===1?'1 noche':n+' noches'):'';
+          }
+          """,s,flags=re.S)
+          s=re.sub(r"const T=i=>.*?(?=fm\.addEventListener\('input')","""const CAMPOS={llegada:'llegada',salida:'salida',tipo_doc:'tipodoc',num_doc:'numdoc',nombres:'nombres',apellidos:'apellidos',nacionalidad:'nacionalidad',pais:'pais',direccion:'direccion',celular:'celular',correo:'correo'};
+          const record=()=>({...Object.fromEntries(Object.entries(CAMPOS).map(([k,i])=>[k,val(i)])),personas:+val('personas'),autoriza:$('autoriza').checked});
+          """,s,flags=re.S)
+          s=re.sub(r"if\(e\.target\.getAttribute\('aria-invalid'\).*",r"if(e.target.getAttribute('aria-invalid'))check(e.target)});",s)
+          s=s.replace("&&x.id!=='faN'",'')
+          open('index.html','w').write(s)
+          p=open('personal.html').read()
+          p=p.replace("['Habitación',r.habitacion]","['Número de personas',r.personas],['Habitación',r.habitacion]",1)
+          p=p.replace("['Habitación',30,","['Personas',11,r=>r.personas],['Habitación',30,",1)
+          p=re.sub(r"const LISTA=\[.*?\];","const LISTA=['Nombres','Apellidos','Tipo de documento','Número de documento','Celular','Correo','Llegada','Salida','Personas','País','Estado'];",p)
+          i=p.index('async function excelLista'); j=p.index('async function excelFicha')
+          b=p[i:j].replace('COLS','cols').replace("para exportar.';","para exportar.';\n  const cols=COLS.filter(([,,f])=>all.some(r=>(f(r)??'')!==''));",1)
+          p=p[:i]+b+p[j:]
+          p=p.replace('sino=v=>v===null','sino=v=>v==null').replace('land?4:1','land?2:1')
+          open('personal.html','w').write(p)
+          q=open('schema.sql').read()
+          q=q.replace('  habitacion text not null','  personas int not null check (personas between 1 and 60),\n  -- Opcionales: hoy el formulario no los pide\n  habitacion text').replace('cuartos int not null','cuartos int').replace('adultos int not null','adultos int').replace('ninos int not null default 0','ninos int').replace('ciudad text not null','ciudad text').replace('factura boolean not null','factura boolean').replace('grant insert (llegada, salida,','grant insert (llegada, salida, personas,')
+          open('schema.sql','w').write(q)
+          FIN
+          grep -q 'id="personas"' index.html || python3 /tmp/patch.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
