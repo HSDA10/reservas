@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>Solicitud de reserva | Hotel Santiago de Arma</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Formulario para solicitar una reserva en el Hotel Santiago de Arma.">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="pub"><div>
+<img src="logo.webp" width="343" height="122" alt="Hotel Santiago de Arma">
+<h1>Solicitud de reserva</h1>
+<p>Llene estos datos y pulse Enviar. El hotel le confirmará la disponibilidad.</p>
+</div></header>
+<main>
+<form id="fm" novalidate>
+<section><h2>Su estadía</h2><div class="g">
+<div class="f"><label for="llegada">Fecha de llegada</label><input id="llegada" type="date" required></div>
+<div class="f"><label for="salida">Fecha de salida</label><input id="salida" type="date" required><p class="h" id="noches" aria-live="polite"></p></div>
+<div class="f w"><label for="personas">Número de personas</label><input id="personas" type="number" inputmode="numeric" min="1" max="60" value="1" required></div>
+</div></section>
+<section><h2>Sus datos</h2><div class="g">
+<div class="f"><label for="tipodoc">Tipo de documento</label><select id="tipodoc" required><option value="">Seleccione</option><option value="CC">Cédula de ciudadanía</option><option value="CE">Cédula de extranjería</option><option>Pasaporte</option><option>Otro</option></select></div>
+<div class="f"><label for="numdoc">Número de documento</label><input id="numdoc" required maxlength="40" autocomplete="off"></div>
+<div class="f"><label for="nombres">Nombres completos</label><input id="nombres" required maxlength="80" autocomplete="given-name"></div>
+<div class="f"><label for="apellidos">Apellidos completos</label><input id="apellidos" required maxlength="80" autocomplete="family-name"></div>
+<div class="f"><label for="nacionalidad">Nacionalidad</label><input id="nacionalidad" required maxlength="60"></div>
+<div class="f"><label for="pais">País de residencia</label><input id="pais" required maxlength="60" autocomplete="country-name"></div>
+<div class="f w"><label for="direccion">Dirección de residencia</label><input id="direccion" required maxlength="160" autocomplete="street-address"></div>
+<div class="f"><label for="celular">Número de celular</label><input id="celular" type="tel" required maxlength="30" autocomplete="tel"><p class="h">Con indicativo, por ejemplo +57 300 123 4567</p></div>
+<div class="f"><label for="correo">Correo electrónico</label><input id="correo" type="email" required maxlength="120" autocomplete="email"></div>
+</div></section>
+<section>
+<div><label class="ok" for="autoriza"><input id="autoriza" type="checkbox" required><span>Autorizo al Hotel Santiago de Arma a tratar mis datos personales para gestionar mi reserva, contactarme y cumplir el registro de huéspedes, según la Ley 1581 de 2012.</span></label></div>
+<details><summary>Cómo tratamos sus datos personales</summary>
+<p><b>Responsable:</b> Hotel Santiago de Arma. Vía Llanogrande-Aeropuerto José María Córdova, Rionegro, Antioquia. Teléfono 604 536 11 11.</p>
+<p><b>Para qué los usamos:</b> gestionar su solicitud y su estadía, contactarlo por celular, WhatsApp o correo, y cumplir las obligaciones legales de registro de huéspedes. No los vendemos ni los usamos para publicidad.</p>
+<p><b>Dónde se guardan:</b> en una base de datos con acceso restringido al personal autorizado, en servidores de un proveedor ubicado en Estados Unidos.</p>
+<p><b>Sus derechos:</b> conocer, actualizar y corregir sus datos, pedir prueba de esta autorización, saber cómo los hemos usado, revocar la autorización o pedir que los eliminemos cuando no exista un deber legal de conservarlos, y acceder a ellos gratis. También puede presentar quejas ante la Superintendencia de Industria y Comercio.</p>
+<p><b>Cómo ejercerlos:</b> llame al 604 536 11 11, escriba por WhatsApp al +57 321 831 84 12 o acérquese al hotel. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15.</p>
+<p>No está obligado a entregar datos sensibles ni datos de menores de edad, y este formulario no los pide.</p>
+<p>Normas aplicables: Ley 1581 de 2012 y Decreto 1377 de 2013, compilado en el Decreto 1074 de 2015.</p>
+</details>
+<p style="margin:20px 0;color:inherit">Hora de entrada: 3:00 p. m. Hora de salida: 1:00 p. m. La reserva queda en firme cuando el hotel la confirme.</p>
+<button class="b" id="go">Enviar solicitud</button><div class="trap" aria-hidden="true"><label for="web">No llene este campo</label><input id="web" tabindex="-1" autocomplete="off"></div><p class="e" id="tot" role="alert"></p>
+</section>
+</form>
+<div id="fin" hidden>
+<h2 tabindex="-1" id="finT">Recibimos su solicitud</h2>
+<p id="finP"></p>
+<p>El hotel revisará la disponibilidad y le confirmará por celular o correo. La reserva queda en firme con esa confirmación.</p>
+<a class="b" id="wa" target="_blank" rel="noopener noreferrer">Avisar al hotel por WhatsApp</a>
+</div>
+</main>
+<footer><div><a href="tel:+576045361111">604 536 11 11</a><a href="https://wa.me/573218318412">+57 321 831 84 12</a></div></footer>
+<script src="config.js"></script>
+<script>
+{
+const C=window.CONFIG||{};
+const $=i=>document.getElementById(i), fm=$('fm'), val=i=>$(i).value.trim();
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const day=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const dmy=s=>s?s.split('-').reverse().join('/'):'';
+const hoy=iso(new Date());
+$('llegada').min=hoy;$('salida').min=day(hoy,1);
+const nights=()=>{const a=val('llegada'),b=val('salida');return a&&b?Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5):0};
+function sync(){
+  if(val('llegada'))$('salida').min=day(val('llegada')>hoy?val('llegada'):hoy,1);
+  const n=nights();$('noches').textContent=n>0?(n===1?'1 noche':n+' noches'):'';
+}
+function problem(e){
+  const v=e.validity;
+  if(v.valueMissing)return e.type==='checkbox'?'Necesitamos su autorización para recibir la solicitud.':e.type==='radio'||e.tagName==='SELECT'?'Seleccione una opción.':'Complete este campo.';
+  if(e.required&&e.type!=='checkbox'&&e.type!=='radio'&&!e.value.trim())return 'Complete este campo.';
+  if(v.typeMismatch)return 'Escriba un correo válido, por ejemplo nombre@correo.com.';
+  if(e.type==='number'&&!v.valid)return `Escriba un número entero entre ${e.min} y ${e.max}.`;
+  if(e.id==='llegada'&&v.rangeUnderflow)return 'La fecha de llegada ya pasó.';
+  if(e.id==='salida'&&v.rangeUnderflow)return 'La salida debe ser después de la llegada.';
+  if(e.id==='celular'&&e.value.replace(/\D/g,'').length<7)return 'Escriba el número completo.';
+  return v.valid?'':'Revise este dato.';
+}
+function check(e){
+  const box=e.closest('.f')||e.closest('label').parentElement, m=problem(e);
+  let p=box.querySelector('.e');
+  if(m){if(!p){p=document.createElement('p');p.className='e';p.id=e.id+'E';box.append(p)}p.textContent=m;e.setAttribute('aria-invalid','true');e.setAttribute('aria-describedby',p.id)}
+  else{p?.remove();e.removeAttribute('aria-invalid');e.removeAttribute('aria-describedby')}
+  return !m;
+}
+const CAMPOS={llegada:'llegada',salida:'salida',tipo_doc:'tipodoc',num_doc:'numdoc',nombres:'nombres',apellidos:'apellidos',nacionalidad:'nacionalidad',pais:'pais',direccion:'direccion',celular:'celular',correo:'correo'};
+const record=()=>({...Object.fromEntries(Object.entries(CAMPOS).map(([k,i])=>[k,val(i)])),personas:+val('personas'),autoriza:$('autoriza').checked});
+fm.addEventListener('input',e=>{sync();if(e.target.getAttribute('aria-invalid'))check(e.target)});
+fm.addEventListener('submit',async e=>{
+  e.preventDefault();sync();
+  const bad=[...fm.querySelectorAll('input,select,textarea')].filter(x=>!x.closest('[hidden]')&&x.id!=='web'&&!check(x));
+  $('tot').textContent=bad.length?(bad.length===1?'Falta corregir 1 campo.':`Falta corregir ${bad.length} campos.`):'';
+  if(bad.length){bad[0].focus();return}
+  if($('web').value)return;
+  const r=record(),b=$('go');b.disabled=true;b.textContent='Enviando…';
+  try{
+    const a=await fetch(`${C.SUPABASE_URL}/rest/v1/solicitudes`,{method:'POST',headers:{apikey:C.SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(r)});
+    if(!a.ok)throw new Error(a.status);
+    const quien=`${r.nombres} ${r.apellidos}`,fechas=`del ${dmy(r.llegada)} al ${dmy(r.salida)}`;
+    $('finP').textContent=`${quien}, guardamos sus datos para la estadía ${fechas}.`;
+    $('wa').href=`https://wa.me/${C.WHATSAPP}?text=${encodeURIComponent(`Hola, ya llené el formulario de reserva. Soy ${quien}, ${fechas}.`)}`;
+    fm.reset();fm.hidden=true;$('fin').hidden=false;scrollTo(0,0);$('finT').focus();
+  }catch(x){$('tot').textContent='No pudimos guardar la solicitud. Sus datos siguen aquí: revise su conexión e intente de nuevo, o escríbanos al +57 321 831 84 12.'}
+  b.disabled=false;b.textContent='Enviar solicitud';
+});
+sync();
+}
+</script>
+</body>
+</html>
