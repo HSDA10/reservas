@@ -1,0 +1,20 @@
+name: Montar archivos
+on:
+  push:
+    paths: ['.github/workflows/montar.yml']
+permissions:
+  contents: write
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o formulario-web-reservas.zip
+          rm formulario-web-reservas.zip
+          sed -i "s|SUPABASE_URL: ''|SUPABASE_URL: 'https://xiauydumvjchkcpreycj.supabase.co'|; s|SUPABASE_KEY: ''|SUPABASE_KEY: 'sb_publishable_MMB0bNHflbjC3CP-oQiBUQ_hgKSjU-E'|" config.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Montar la pagina de reservas"
+          git push
